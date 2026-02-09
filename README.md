@@ -1,6 +1,6 @@
 # Behavioral-MFGs-in-epidemiology
 
-This (soon to be public) repository contains MATLAB codes used to generate all examples presented in the paper "Behavioral patterns and mean-field games in epidemiological models" by Finnegan Buckley and Alexander Vladimirsky. 
+This public repository contains MATLAB codes used to generate all examples presented in the paper "Behavioral patterns and mean-field games in epidemiological models" by Finnegan Buckley and Alexander Vladimirsky. 
 
 
 # License #
@@ -26,120 +26,136 @@ We introduce a new type of Mean Field Game epidemiological models, in which subp
 
 # Instructions #
   
-**Computations carried out using MATLAB version R2021a.** 
-
-<font color="red">(Finn's unsorted/unedited instuctions follow.)</font>
-
-All files in this folder will produce plots with no input, just through running in MATLAB. Outputs are described below, and descriptive comments are provided within the files themselves. 
-
-SINGLE RUNS
-==================================================================
-
-___switching_grapher.m___  
-***All features in the model can be run using this script***
-
-Plots susceptible, infected, recovered, and dead populations with o, r, f subpopulations and behavioral switching. 
-
-Plots (one figure, 2 subplots):  
-    - Population dynamics: Plots susceptible, infected, recovered, and dead populations over the time horizon. Susceptible is broken down into S_o, S_r, and S_f.  
-    - Contact dynamics   : c*(t) for S_o (optimizers) and c_f for S_f (followers) with constant reference lines cbar_I and cbar_R  
-
-Note: If you want to run trials with your own parameters, this script is the one to use. You can modify the zeta_matrix function to change switching styles, and change the parameters to your desired values to see any single epidemic run.   
+All figures in the manuscript can be produced by simply running the corresponding MATLAB script as described below. To the right of the name of each script is the number of the figure in the manuscript produced by that script. Scripts are presented in order of appeareance of respective figures in the manuscript. All computations carried out using MATLAB version R2021a.
 
 
-___SIRSD200.m___  
-	Runs by default: single horizon simulation (T=200) with 3 behavior groups: o (optimizer), r (reckless), f (follower), with no switching between behavioral groups using MFG dynamics.  
-  Plots (one figure, 2 subplots):  
-    - Population dynamics: Plots susceptible, infected, recovered, and dead populations over the time horizon  
-    - Contact dynamics   : c*(t) for S_o with constant reference lines cbar_I and cbar_R  
+**=====SIRSD200.m===== (Figure 1)**
 
-Note: zeta_matrix and rho_r, rho_f can be changed to allow for any switching or subpopulation split desired  
+Runs by default: basic SIRSD dynamics over a 200 day time interval. No selfish optimization or switching behaviors.
+
+Plots population dynamics: susceptible, infected, recovered, and dead populations over the time horizon.
 
 
-___Segmented_SIRSD_MFG_solver.m___  
-	Plots susceptible, infected, recovered, and dead populations with o and r subpopulations and no behavioral switching. (A more basic version of switching_grapher.m).  
+**=====SIRSD_MFG_solver.m===== (Figure 3)**
 
-Plots (one figure, 2 subplots):  
-    - Population dynamics: Plots susceptible, infected, recovered, and dead populations over the time horizon. Susceptible is broken down into S_o and S_r.  
-    - Contact dynamics   : c*(t) for S_o (optimizers) with constant reference lines cbar_I and cbar_R  
+Plots basic SIRSD dynamics along with MFG dynamics with contact rates. No switching between behavioral groups.
 
-
-PARAMETER SWEEPS  
-================================================  
-
-___gamma_grapher.m___  
-  Plots epidemic dynamics for a range of values of gamma, the rate of loss of immunity.  
-  Plots:  
-    - reckless: infections among a reckless only population  
-    - inf     : infections among an optimizer only population  
-    - cont    : MFG optimizer only contact policy c*(t)  
+Plots
+* reckless: SIRSD dynamics
+* inf: MFG dynamics
+* cont: contact rate for MFG dynamics
 
 
-___I_0_grapher.m___  
-  Plots epidemic dynamics for a range of values of I_0 (xi), the initial proportion if infections in the population.  
-  Plots:  
-    - reckless: infections among a reckless only population  
-    - inf     : infections among an optimizer only population  
-    - cont    : MFG optimizer only contact policy c*(t)  
+**=====I_0_grapher.m===== (Figure 4)**
+
+Plots epidemic dynamics for a range of values of I_0 (xi), the initial proportion of infections in the population. Uses a simplified implementation where the whole population is a single behavioral group (with no switching) in order to study sensitivity to I_0.
+
+Plots
+* reckless: infection dynamics among reckless only populations
+* inf     : infection dynamics among optimizer only populations
+* cont    : MFG optimizer only contact policy c*(t)
 
 
-___mu_grapher.m___  
-  Plots epidemic dynamics for a range of values of mu, the rate of recovery.  
-  Plots:  
-    - reckless: infections among a reckless only population  
-    - inf     : infections among an optimizer only population  
-    - cont    : MFG optimizer only contact policy c*(t)  
+**=====mu_grapher.m===== (Figure 5)**
+
+Plots epidemic dynamics for a range of values of mu, the rate of recovery from infection. Uses a simplified implementation where the whole population is a single behavioral group (with no switching) in order to study sensitivity to mu.
+
+Plots
+* reckless: infection dynamics among reckless only populations
+* inf     : infection dynamics among optimizer only populations
+* cont    : MFG optimizer only contact policy c*(t)
 
 
-___rho_grapher.m___
-  Plots epidemic dynamics for a range of values of rho_r, the proportion of reckless in the population where the rest are optimizers.  
-  Plots:  
-    - inf     : total infections among both optimizers and reckless  
-    - cont    : MFG optimizer only contact policy c*(t)  
+**=====gamma_grapher.m===== (Figure 6)**
+
+Plots epidemic dynamics for a range of values of gamma, the rate of loss of immunity to infection. Uses a simplified implementation where the whole population is a single behavioral group (with no switching) in order to study sensitivity to gamma.
+
+Plots
+* reckless: infection dynamics among reckless only populations
+* inf     : infection dynamics among optimizer only populations
+* cont    : MFG optimizer only contact policy c*(t)
 
 
-___alpha_grapher.m___  
-  Sweeps alpha, the coefficient controlling the optimizer to reckless switching rate, and plots epidemic dynamics for a 1/2 reckless 1/2 optimizer inital population.  
-  Plots:  
-    - inf         : total infections among all subpopulations  
-    - cont        : optimizer contact policy c*(t)  
-    - switch_rate : optimizer -> reckless switching rate  
-    - pmeet_fig   : pRandomMeetInfects(t) (prob. a random contact causes infection)  
+**=====gamma_mu_grapher.m===== (Figure 7)**
+
+Plots 9x9 heatmaps of total dead and peak infection across a grid of gamma and mu values for an optimizer only population (no behavioral switching).
+
+Plots
+* peakI_reckless : heatmap of peak infected (up to t=50) under fixed-contact SIRSD-only dynamics
+* peakI_opt : heatmap of peak infected (up to t=50) under MFG optimizer-only dynamics
+* dead_reckless : heatmap of final dead D(T) under fixed-contact SIRSD-only dynamics
+* dead_opt : heatmap of final dead D(T) under MFG optimizer-only dynamics
 
 
-___delta_2_grapher.m___  
-	Plots epidemic dynamics for a range of values of delta_2, the upper death-rate level in the smoothed death-rate function delta(I) among an only optimizer population.  
-Plots:  
-- reckless : infections under reference SIRSD_only dynamics  
-- inf : infections under MFG equilibrium dynamics  
-- cont : MFG optimizer contact policy c*(t)  
-- dead : bar chart comparing terminal deaths D(T) under MFG vs SIRSD only dynamics  
-- death_rate : realized death rate delta(I(t)) along the MFG trajectory  
-- Value_diff : value gap V_S(t) - V_I(t) along the MFG trajectory  
-- V_S_values : susceptible value function V_S(t) along the MFG trajectory  
-- V_I_values : infected value function V_I(t) along the MFG trajectory  
+**=====delta_2_grapher.m===== (Figure 8)**
+
+Plots epidemic dynamics for a range of values of delta_2, the upper death-rate level in the smoothed death-rate function delta(I). Uses a simplified implementation where the whole population is a single behavioral group (with no switching).
+
+Plots
+* reckless : infections under reference SIRSD_only dynamics
+* inf : infections under MFG equilibrium dynamics
+* cont : MFG optimizer contact policy c*(t)
+* dead : bar chart comparing terminal total deaths, D(T), under MFG vs SIRSD only dynamics
+* death_rate : realized death rate delta(I(t)) along the MFG trajectory
+* Value_diff : value gap V_S(t) - V_I(t) along the MFG trajectory
+* V_S_values : susceptible value function V_S(t) along the MFG trajectory
+* V_I_values : infected value function V_I(t) along the MFG trajectory
 
 
+**=====rho_grapher.m===== (Figure 9)**
 
-HEATMAPS (DOUBLE SWEEPS)  
-==================================================================  
-___gamma_mu_grapher.m___  
-	Plots 9x9 heatmaps of total dead and peak infection across a grid of gamma and mu values for an optimizer only population (no behavioral switching).  
-Plots:  
-	- peakI_reckless : heatmap of peak infected (up to t=50) under fixed-contact SIRSD-only dynamics  
-	- peakI_opt : heatmap of peak infected (up to t=50) under MFG optimizer-only dynamics  
-	- dead_reckless : heatmap of final dead D(T) under fixed-contact SIRSD-only dynamics  
-	- dead_opt : heatmap of final dead D(T) under MFG optimizer-only dynamics  
-
-___xi_rho_grapher.m___  
-	Plots 11x9 heatmaps of total dead and peak infection across a grid of rho and xi values for an optimizer only population (no behavioral switching).  
-Plots:  
-	- peakI_reckless : heatmap of peak infected (up to t=50) under fixed-contact SIRSD-only dynamics  
-	- peakI_opt : heatmap of peak infected (up to t=50) under MFG optimizer-only dynamics  
-	- dead_reckless : heatmap of final dead D(T) under fixed-contact SIRSD-only dynamics  
-	- dead_opt : heatmap of final dead D(T) under MFG optimizer-only dynamics  
+Plots epidemic dynamics for a range of values of rho_r, the proportion of reckless in the population where the rest are optimizers.
+Plots
+* inf     : total infections among both optimizers and reckless
+* cont    : MFG optimizer only contact policy c*(t)
 
 
+**=====xi_rho_grapher.m===== (Figure 10)**
+
+Plots 11x9 heatmaps of total dead and peak infection across a grid of rho and xi values for an optimizer only population (no behavioral switching).
+
+Plots
+* peakI_reckless : heatmap of peak infected (up to t=50) under fixed-contact SIRSD-only dynamics
+* peakI_opt : heatmap of peak infected (up to t=50) under MFG optimizer-only dynamics
+* dead_reckless : heatmap of final dead D(T) under fixed-contact SIRSD-only dynamics
+* dead_opt : heatmap of final dead D(T) under MFG optimizer-only dynamics
+
+
+**=====Segmented_SIRSD_MFG_solver.m===== (Figure 11)**
+
+Plots susceptible, infected, recovered, and dead populations for a population with only optimizers and reckless, and a regime with optimizers, reckless, and followers with no switching between behavioral groups.
+
+Plots
+* pops1: epidemic dynamics for a 50/50 optimizer reckless split
+* cont1: MFG optimizer only contact policy c*(t) for the population with a 50/50 reckless/optimizer split
+* pops2: epidemic dynamics for a 50/25/25 reckless, optimizer, follower split
+* cont2: MFG optimizer only contact policy c*(t) for the population with a 50/25/25 reckless/optimizer/follower split
+
+
+**=====switching_grapher.m===== (Figure 12)**
+
+***Note that all features in the model can be run using this script.  All others can be viewed as simplified versions of it.***
+
+Plots susceptible, infected, recovered, and dead populations with o, r, f subpopulations and constant behavioral switching with lambda = 1/30. 
+
+Plots
+* pops1: epidemic dynamics for a 50/50 optimizer reckless split with switching btween r and o
+* cont1: MFG optimizer only contact policy c*(t) for the population described in pops1
+* pops2: epidemic dynamics for an initial population of only optimizers with switching between all behavioral groups
+* cont2: MFG optimizer only contact policy c*(t) for the initial population described in pops2
+
+Note: If you want to run trials with your own parameters, this script is the one to use. You can modify the zeta_matrix function to change switching styles (non-constant, or constant), and change the parameters to your desired values to see any single epidemic run. 
+
+
+**=====alpha_grapher.m===== (Figure 13)**
+
+Sweeps alpha, the coefficient controlling the optimizer to reckless switching rate, and plots epidemic dynamics for a 1/2 reckless 1/2 optimizer inital population. Alpha-dependent switching between optimizers and reckless is enabled, there is no switching to follower. 
+  
+Plots
+* inf         : total infections among all subpopulations
+* cont        : optimizer MFG optimal contact policy c*(t)
+* switch_rate : optimizer -> reckless switching rate
+* pmeet_fig   : pRandomMeetInfects(t) (prob. a random contact causes infection)
 
 
 
