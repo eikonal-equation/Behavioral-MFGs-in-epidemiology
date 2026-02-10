@@ -26,7 +26,7 @@ We introduce a new type of Mean Field Game epidemiological models, in which subp
 
 # Instructions #
   
-All figures in the manuscript can be produced by simply running the corresponding MATLAB script as described below. To the right of the name of each script is the number of the figure in the manuscript produced by that script. Scripts are presented in order of appeareance of respective figures in the manuscript. All computations carried out using MATLAB version R2021a.
+All figures in the manuscript can be produced by simply running the corresponding MATLAB script as described below. To the right of the name of each script is the number of the figure in the manuscript produced by that script. Scripts are presented in order of appeareance of respective figures in the manuscript. All computations carried out using MATLAB version R2023a.
 
 
 **=====SIRSD200.m===== (Figure 1)**
