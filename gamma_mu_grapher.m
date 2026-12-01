@@ -159,7 +159,7 @@ mu_vals    = [1/150, 1/120, 1/90, 1/30, 1/20, 1/15, 1/10, 1/5, 1/2];
 %gamma_vals = gamma_vals(1:2);
 %mu_vals = mu_vals(1:2);
 
-ng= length(gamma_vals);
+nGamma = length(gamma_vals);
 nMu    = length(mu_vals);
 
 peakI_reckless = NaN(nMu, nGamma);
@@ -247,7 +247,7 @@ fraction_labels = flip(fraction_labels);  % now '0', '1/210', '1/180', ...
 mu_labels = arrayfun(@(m) sprintf('1/%d', round(1/m)), mu_vals, 'UniformOutput', false);
 
 
-cmap = turbo(256);      
+cmap = viridis(256);      
 
 allVals = [peakI_reckless(:); peakI_opt(:)];
 allVals = allVals(~isnan(allVals));
@@ -397,8 +397,22 @@ V_S = y(8);
 V_I = y(9);
 
 if freqInfections
-    func = @(c) -(u_S(c) - c * beta * cbar_I * I / ...
-        (c * S_opt + cbar_S * S_stb + cbar_I * I + cbar_R * R) * (V_S - V_I));
+    % When ALL Susceptible Optimizers use c, the per-contact infection
+    % probability is p(c) = beta * cbar_I * I / (S_opt * c + K).
+    K = cbar_S * S_stb + cbar_I * I + cbar_R * R;
+
+    % A single Optimizer cannot influence p, so the Nash condition is
+    % u_S'(c) = p(c) * (V_S - V_I), NOT d/dc of c * p(c) * (V_S - V_I).
+    % infection_term is the antiderivative of p(c), so maximizing
+    % the function below recovers exactly that condition.
+    if S_opt > 0 && K > 0
+        infection_term = @(c) beta * cbar_I * I / S_opt * log1p(S_opt * c / K);
+    else
+        % S_opt = 0 (no other Susceptible Optimizers): p does not depend on c
+        infection_term = @(c) c * beta * cbar_I * I / (S_opt * c + K);
+    end
+
+    func = @(c) -(u_S(c) - infection_term(c) * (V_S - V_I));
 else
     coeff = beta * cbar_I * (V_S - V_I) * I;
     func = @(c) -(u_S(c) - coeff*c);

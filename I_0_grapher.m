@@ -166,7 +166,7 @@ inf = figure;
 hold on;
 
 set(gcf,'Position',[100 100 560 200]);
-cmap_full = turbo(256);
+cmap_full = viridis(256);
 cmap = colormap(cmap_full(32: 25:232, :));
 
 for i = 1:length(xi_vals)
@@ -232,14 +232,17 @@ cb.Ticks = 1:length(xi_vals);
 
 fraction_labels = xi_vals;
 cb.TickLabels = fraction_labels;
-cb.Label.String = '\xi value';
+cb.Label.FontSize = 10;
+cb.Label.Interpreter = 'latex';
+cb.Label.String = '$I_0$';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Contact Rate');
 ylim([0 5]);
 title('MFG based contact rate (c*)');
+set(findall(gcf,'Type','axes'), 'Box','on');
 
 figure(inf);
 colormap(cmap);                     % use sliced discrete colormap
@@ -250,14 +253,17 @@ clim([0.5, length(xi_vals)+  0.5]);  % Centers each color block on an integer
 cb.Ticks = 1:length(xi_vals);
 
 cb.TickLabels = fraction_labels;
-cb.Label.String = '\xi value';
+cb.Label.FontSize = 10;
+cb.Label.Interpreter = 'latex';
+cb.Label.String = '$I_0$';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Infected Population');
 ylim([0 1]);
 title('MFG + SIRSD Dynamics');
+set(findall(gcf,'Type','axes'), 'Box','on');
 
 figure(reckless);
 colormap(cmap);                     % use sliced discrete colormap
@@ -268,14 +274,17 @@ clim([0.5, length(xi_vals)+  0.5]);  % Centers each color block on an integer
 cb.Ticks = 1:length(xi_vals);
 
 cb.TickLabels = fraction_labels;
-cb.Label.String = '\xi value';
+cb.Label.FontSize = 10;
+cb.Label.Interpreter = 'latex';
+cb.Label.String = '$I_0$';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Infected Population');
 ylim([0 1]);
 title('SIRSD Dynamics');
+set(findall(gcf,'Type','axes'), 'Box','on');
 
 end
 
@@ -318,7 +327,22 @@ V_S = y(8);
 V_I = y(9);
 
 if freqInfections
-    func = @(c) -(u_S(c) - c * beta * cbar_I * I / (c * S_opt + cbar_S * S_stb + cbar_I * I + cbar_R * R) * (V_S - V_I));
+    % When ALL Susceptible Optimizers use c, the per-contact infection
+    % probability is p(c) = beta * cbar_I * I / (S_opt * c + K).
+    K = cbar_S * S_stb + cbar_I * I + cbar_R * R;
+
+    % A single Optimizer cannot influence p, so the Nash condition is
+    % u_S'(c) = p(c) * (V_S - V_I), NOT d/dc of c * p(c) * (V_S - V_I).
+    % infection_term is the antiderivative of p(c), so maximizing
+    % the function below recovers exactly that condition.
+    if S_opt > 0 && K > 0
+        infection_term = @(c) beta * cbar_I * I / S_opt * log1p(S_opt * c / K);
+    else
+        % S_opt = 0 (no other Susceptible Optimizers): p does not depend on c
+        infection_term = @(c) c * beta * cbar_I * I / (S_opt * c + K);
+    end
+
+    func = @(c) -(u_S(c) - infection_term(c) * (V_S - V_I));
 else
 
     coeff = beta * cbar_I * (V_S - V_I) * I;

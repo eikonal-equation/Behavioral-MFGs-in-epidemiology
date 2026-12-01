@@ -193,14 +193,14 @@ model_comparison = false;
 % With default parameters, this corresponds to Cho's Figure 3.
 %close all;
 reckless = figure;
-plot(t_ref, x_ref(:,1) + x_ref(:,2) + x_ref(:,3), 'color', [0 0.5 0], 'LineWidth', 2);
+subplot(2,1,1);
 hold on;
+plot(t_ref, x_ref(:,1) + x_ref(:,2) + x_ref(:,3), '-',  'Color', [0 0.5 0], 'LineWidth', 2);  % S solid
 %plot(sol.x, sol.y(2,:), 'color', [0.9 0.9 0], 'LineWidth', 2);
 %plot(sol.x, sol.y(2,:), 'color', [0 0.5 0], 'LineWidth', 2);
 %plot(sol.x, sol.y(3,:), 'm-', 'LineWidth', 2);
-plot(t_ref, x_ref(:,4) + x_ref(:,5) + x_ref(:,6), 'r-', 'LineWidth', 2);
-plot(t_ref, x_ref(:,7) + x_ref(:,8) + x_ref(:,9), 'b-', 'LineWidth', 2);
-plot(t_ref, x_ref(:,10), 'k-', 'LineWidth', 2);
+plot(t_ref, x_ref(:,4) + x_ref(:,5) + x_ref(:,6), '--', 'Color', 'r', 'LineWidth', 2);        % I big dashes
+plot(t_ref, x_ref(:,7) + x_ref(:,8) + x_ref(:,9), ':',  'Color', 'b', 'LineWidth', 2);        % R small dashes
 %below antiquated
 if model_comparison
     plot(t_ref, x_ref(:,1),'g--', 'LineWidth', 1.5);
@@ -213,22 +213,32 @@ ylabel('Population');
 xlabel('Time');
 title('SIRSD Dynamics')
 %legend('S_o', 'S_r', 'I', 'R', 'D');
-legend('S', 'I', 'R', 'D');
+legend('S', 'I', 'R');
 %legend('S_o', 'S_r', 'S_f', 'I', 'R', 'D');
 legend('boxoff');
+
+subplot(2,1,2);
+plot(tt, cbar_S*ones(size(tt)), '-',  'Color', [0 0.5 0], 'LineWidth', 2);  % c_S = cbar_S solid
+hold on;
+plot(tt, cbar_I*ones(size(tt)), '--', 'Color', 'r', 'LineWidth', 2);        % cbar_I big dashes
+plot(tt, cbar_R*ones(size(tt)), ':',  'Color', 'b', 'LineWidth', 2);        % cbar_R small dashes
+axis([-5, T+5, 0, 1.1*cbar_R]);
+ylabel('Contact Rate');
+xlabel('Time');
+title('Contact rate (reckless only)');
+set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
 
 
 figure;
 subplot(2,1,1);
 hold on;
-plot(sol.x, sol.y(1,:), 'color', [0 0.5 0], 'LineWidth', 2);
+plot(sol.x, sol.y(1,:),                           '-',  'Color', [0 0.5 0], 'LineWidth', 2);  % S solid
 hold on;
 %plot(sol.x, sol.y(2,:), 'color', [0.9 0.9 0], 'LineWidth', 2);
 %plot(sol.x, sol.y(2,:), 'color', [0 0.5 0], 'LineWidth', 2);
 %plot(sol.x, sol.y(3,:), 'm-', 'LineWidth', 2);
-plot(sol.x, sol.y(4,:) + sol.y(5,:) + sol.y(6,:), 'r-', 'LineWidth', 2);
-plot(sol.x, sol.y(7,:) + sol.y(8,:) + sol.y(9,:), 'b-', 'LineWidth', 2);
-plot(sol.x, sol.y(10,:), 'k-', 'LineWidth', 2);
+plot(sol.x, sol.y(4,:) + sol.y(5,:) + sol.y(6,:), '--', 'Color', 'r', 'LineWidth', 2);        % I big dashes
+plot(sol.x, sol.y(7,:) + sol.y(8,:) + sol.y(9,:), ':',  'Color', 'b', 'LineWidth', 2);        % R small dashes
 %below antiquated
 if model_comparison
     plot(t_ref, x_ref(:,1),'g--', 'LineWidth', 1.5);
@@ -241,16 +251,16 @@ ylabel('Population');
 xlabel('Time');
 title('SIRSD + MFG Dynamics')
 %legend('S_o', 'S_r', 'I', 'R', 'D');
-legend('S', 'I', 'R', 'D');
+legend('S', 'I', 'R');
 %legend('S_o', 'S_r', 'S_f', 'I', 'R', 'D');
 legend('boxoff');
 
 subplot(2,1,2);
-plot(tt, c_S_MFG_optimal, 'color', [0 0.5 0], 'LineWidth', 2);
+plot(tt, c_S_MFG_optimal,       '-',  'Color', [0 0.5 0], 'LineWidth', 2);  % c_S^* solid
 hold on;
 %plot(tt, c_S_follower, 'm-', 'LineWidth', 2);
-plot(tt, cbar_I*ones(size(tt)), 'r-', 'LineWidth', 2);
-plot(tt, cbar_R*ones(size(tt)), 'b-', 'LineWidth', 2);
+plot(tt, cbar_I*ones(size(tt)), '--', 'Color', 'r', 'LineWidth', 2);        % cbar_I big dashes
+plot(tt, cbar_R*ones(size(tt)), ':',  'Color', 'b', 'LineWidth', 2);        % cbar_R small dashes
 axis([-5, T+5, 0, 1.1*cbar_R]);
 ylabel('Contact Rate');
 xlabel('Time');
@@ -342,7 +352,25 @@ if freqInfections
     % TODO: modify for value function with followers
     % TODO: rewrite in terms of pMeetInfects
     
-    func = @(c) -(u_S(c) - c * beta * cbar_I * I / (c * S_o + cbar_S * S_r + c_f(c) * S_f + cbar_I * I + cbar_R * R) * (V_S_o - V_I_o) ...
+    % When ALL Susceptible Optimizers use c, the per-contact infection
+    % probability is p(c) = beta * cbar_I * I / (a * c + K), since
+    % c * S_o + cbar_S * S_r + c_f(c) * S_f + cbar_I * I + cbar_R * R = a * c + K.
+    w = 1 + S_f / (S_o + S_r);
+    a = w * S_o;
+    K = w * cbar_S * S_r + cbar_I * I + cbar_R * R;
+
+    % A single Optimizer cannot influence p, so the Nash condition is
+    % u_S'(c) = p(c) * (V_S_o - V_I_o) + (switching terms), NOT d/dc of c * p(c).
+    % infection_term is the antiderivative of p(c), so maximizing
+    % the function below recovers exactly that condition.
+    if a > 0 && K > 0
+        infection_term = @(c) beta * cbar_I * I / a * log1p(a * c / K);
+    else
+        % a = 0 (no other Susceptible Optimizers): p does not depend on c
+        infection_term = @(c) c * beta * cbar_I * I / (c * S_o + cbar_S * S_r + c_f(c) * S_f + cbar_I * I + cbar_R * R);
+    end
+
+    func = @(c) -(u_S(c) - infection_term(c) * (V_S_o - V_I_o) ...
         - dot(lambda1(c), V_diff));
 else
 

@@ -182,7 +182,7 @@ pmeet_fig = figure;
 hold on;
 set(gcf,'Position',[100 100 560 200]);
 
-cmap_full = turbo(256);
+cmap_full = viridis(256);
 cmap = cmap_full(32:20:232, :);
 
 for i = 1:length(alpha_vals)
@@ -269,7 +269,7 @@ cb.Ticks = 1:length(alpha_vals);
 cb.TickLabels = alpha_vals;
 cb.Label.String = '\alpha value';
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('pRandomMeetInfects');
 title('Probability a Random Contact Causes Infection');
 set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
@@ -292,7 +292,7 @@ cb.Label.String = '\alpha value';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Switching Rate');
 title('Switching Rate from Optimizer to Reckless');
 set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
@@ -313,7 +313,7 @@ cb.Label.String = '\alpha value';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Contact Rate');
 ylim([0 5]);
 title('MFG based contact rate (c*)');
@@ -334,7 +334,7 @@ cb.Label.String = '\alpha value';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Infected Population');
 ylim([0 1]);
 title('MFG + SIRSD Dynamics');
@@ -449,10 +449,30 @@ if freqInfections
     % follower contact rate
     c_f = @(c) (c * S_o + cbar_S * S_r) / (S_o + S_r);
 
-    % pMeet = beta * cbar_I * I / denom as implemented in pRandomMeetInfects
+    % pMeet = beta * cbar_I * I / denom as implemented in pRandomMeetInfects.
+    % When ALL Susceptible Optimizers use c, denom = a * c + K.
+    if S_o + S_r > 0
+        w = 1 + S_f / (S_o + S_r);
+    else
+        w = 1;
+    end
+    a = w * S_o;
+    K = w * cbar_S * S_r + cbar_I * I + cbar_R * R;
+
+    % A single Optimizer cannot influence pMeet, so the Nash condition is
+    % u_S'(c) = pMeet(c) * (V_S_o - V_I_o) + (switching terms), NOT d/dc of c * pMeet(c).
+    % infection_term is the antiderivative of pMeet(c), so maximizing
+    % the function below recovers exactly that condition.
+    if a > 0 && K > 0
+        infection_term = @(c) beta * cbar_I * I / a * log1p(a * c / K);
+    else
+        % a = 0 (no other Susceptible Optimizers): pMeet does not depend on c
+        infection_term = @(c) c .* pRandomMeetInfects(c, S_o, S_r, S_f, I, R);
+    end
+
     func = @(c) -( ...
        u_S(c) ...
-       - c .* pRandomMeetInfects(c, S_o, S_r, S_f, I, R) .* (V_S_o - V_I_o) ...
+       - infection_term(c) .* (V_S_o - V_I_o) ...
        - dot(lambda1(c), V_diff) ...
     );
 else
