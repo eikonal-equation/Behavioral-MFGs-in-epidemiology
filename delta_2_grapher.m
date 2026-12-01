@@ -204,7 +204,7 @@ inf = figure;
 hold on;
 
 set(gcf,'Position',[100 100 560 200]);
-cmap_full = flip(turbo(256));
+cmap_full = flip(viridis(256));
 cmap = colormap(cmap_full(32: 25:232, :));
 
 
@@ -304,7 +304,7 @@ xlim([0.5,9.5]);
 ylabel('Dead');
 ax = gca;
 ax.XTickLabels = param_vals;
-legend('Optimizers Only Scenario','Reckless Only Scenario');
+legend('Optimizers Only Scenario','Reckless Only Scenario', 'Location', 'northwest');
 set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
 
 
@@ -327,7 +327,7 @@ cb.Label.String = '\delta_2';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Contact Rate');
 ylim([0 5]);
 title('MFG based contact rate (c*)');
@@ -347,9 +347,9 @@ cb.Label.String = '\delta_2';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Infected Population');
-ylim([0 1]);
+ylim([0 0.6]);
 title('Infections under MFG + SIRSD Dynamics');
 set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
 
@@ -367,9 +367,9 @@ cb.Label.String = '\delta_2';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Infected Population');
-ylim([0 1]);
+ylim([0 0.6]);
 title('Infections Under SIRSD Dynamics');
 set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
 
@@ -384,6 +384,49 @@ cb.Ticks = 1:length(param_vals);
 cb.TickLabels = fraction_labels;
 cb.Label.FontSize = 12;
 cb.Label.String = '\delta_2';
+xlabel('Time');
+xlim([0 T]);
+ylabel('Death Rate');
+title('Realized Death Rate');
+set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
+
+figure(Value_diff);
+colormap(flip(cmap));
+cb = colorbar('TicksMode', 'manual');
+clim([0.5, length(param_vals)+0.5]);
+cb.Ticks = 1:length(param_vals);
+cb.TickLabels = fraction_labels;
+cb.Label.FontSize = 12;
+cb.Label.String = '\delta_2';
+xlabel('Time');
+xlim([0 T]);
+ylabel('V_S - V_I');
+set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
+
+figure(V_S_values);
+colormap(flip(cmap));
+cb = colorbar('TicksMode', 'manual');
+clim([0.5, length(param_vals)+0.5]);
+cb.Ticks = 1:length(param_vals);
+cb.TickLabels = fraction_labels;
+cb.Label.FontSize = 12;
+cb.Label.String = '\delta_2';
+xlabel('Time');
+xlim([0 T]);
+ylabel('V_S');
+set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
+
+figure(V_I_values);
+colormap(flip(cmap));
+cb = colorbar('TicksMode', 'manual');
+clim([0.5, length(param_vals)+0.5]);
+cb.Ticks = 1:length(param_vals);
+cb.TickLabels = fraction_labels;
+cb.Label.FontSize = 12;
+cb.Label.String = '\delta_2';
+xlabel('Time');
+xlim([0 T]);
+ylabel('V_I');
 set(findall(gcf,'Type','axes'), 'Box','on', 'Layer','top');
 
 
@@ -435,7 +478,22 @@ V_S = y(8);
 V_I = y(9);
 
 if freqInfections
-    func = @(c) -(u_S(c) - c * beta * cbar_I * I / (c * S_opt + cbar_S * S_stb + cbar_I * I + cbar_R * R) * (V_S - V_I));
+    % When ALL Susceptible Optimizers use c, the per-contact infection
+    % probability is p(c) = beta * cbar_I * I / (S_opt * c + K).
+    K = cbar_S * S_stb + cbar_I * I + cbar_R * R;
+
+    % A single Optimizer cannot influence p, so the Nash condition is
+    % u_S'(c) = p(c) * (V_S - V_I), NOT d/dc of c * p(c) * (V_S - V_I).
+    % infection_term is the antiderivative of p(c), so maximizing
+    % the function below recovers exactly that condition.
+    if S_opt > 0 && K > 0
+        infection_term = @(c) beta * cbar_I * I / S_opt * log1p(S_opt * c / K);
+    else
+        % S_opt = 0 (no other Susceptible Optimizers): p does not depend on c
+        infection_term = @(c) c * beta * cbar_I * I / (S_opt * c + K);
+    end
+
+    func = @(c) -(u_S(c) - infection_term(c) * (V_S - V_I));
 else
 
     coeff = beta * cbar_I * (V_S - V_I) * I;

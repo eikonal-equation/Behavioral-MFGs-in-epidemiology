@@ -222,44 +222,34 @@ fraction_labels = xi_vals;
 mu_labels = rho_vals;
 
 
-cmap = turbo(256);   
+cmap = viridis(256);   
 
-allVals = [peakI_reckless(:); peakI_opt(:)];
+allVals = peakI_opt(:);
 allVals = allVals(~isnan(allVals));
-clim_shared = [0, 1];       % [min(allVals), max(allVals)] 
+clim_shared = [min(allVals), max(allVals)];
 
 figure;
-set(gcf,'Position',[100 100 500 800]);
+set(gcf,'Position',[100 100 500 342.67]);
 
-t = tiledlayout(2,1,'TileSpacing','compact','Padding','compact');
+t = tiledlayout(1,1,'TileSpacing','compact','Padding','compact');
 
-ax1 = nexttile(1);
-imagesc(1:nXi, 1:nRho, peakI_reckless);
-set(ax1,'YDir','normal');
-colormap(cmap);
-caxis(ax1, clim_shared);
-xticks(1:nXi); xticklabels(fraction_labels);
-yticks(1:nRho);    yticklabels(mu_labels);
-xlabel('I_0');
-ylabel('\rho_r');
-title(sprintf('Peak infection, SIRSD (reckless only)', t_peak_max));
-
-ax2 = nexttile(2);
+ax2 = nexttile(1);
 imagesc(1:nXi, 1:nRho, peakI_opt);
 set(ax2,'YDir','normal');
+colormap(cmap);
 caxis(ax2, clim_shared);
 xticks(1:nXi); xticklabels(fraction_labels);
 yticks(1:nRho);    yticklabels(mu_labels);
-xlabel('I_0');
-ylabel('\rho_r');
-title(sprintf('Peak infection, MFG dynamics (optimizers only)', t_peak_max));
+xlabel('$I_0$', 'Interpreter', 'latex');
+ylabel('$\rho_r$', 'Interpreter', 'latex');
+title('Peak Infection, O+R only (no switching)');
 
-cb = colorbar(ax2, 'northoutside');
+cb = colorbar(ax2, 'southoutside');
 cb.Label.FontSize = 12;
 cb.Orientation  = 'horizontal';
 
 
-axes_list = [ax1, ax2];
+axes_list = ax2;
 
 for ax = axes_list
     ax.TickLabelInterpreter = 'latex';
@@ -279,40 +269,30 @@ for ax = axes_list
     ax.YTickLabel = yl;
 end
 
-allD = [D_final_reckless(:); D_final_opt(:)];
+allD = D_final_opt(:);
 allD = allD(~isnan(allD));
-clim_D = [0, 0.15];  
+clim_D = [min(allD), max(allD)];
 
 figure;
-set(gcf,'Position',[150 150 500 800]);
+set(gcf,'Position',[150 150 500 342.67]);
 
-tD = tiledlayout(2,1,'TileSpacing','compact','Padding','compact');
+tD = tiledlayout(1,1,'TileSpacing','compact','Padding','compact');
 
-axD1 = nexttile(1);
-imagesc(1:nXi, 1:nRho, D_final_reckless);
-set(axD1,'YDir','normal');
-colormap(cmap);
-caxis(axD1, clim_D);
-xticks(1:nXi); xticklabels(fraction_labels);
-yticks(1:nRho);    yticklabels(mu_labels);
-xlabel('I_0');
-ylabel('\rho_r');
-title('Final dead D(T), SIRSD (reckless only)');
-
-axD2 = nexttile(2);
+axD2 = nexttile(1);
 imagesc(1:nXi, 1:nRho, D_final_opt);
 set(axD2,'YDir','normal');
+colormap(cmap);
 caxis(axD2, clim_D);
 xticks(1:nXi); xticklabels(fraction_labels);
 yticks(1:nRho);    yticklabels(mu_labels);
-xlabel('I_0');
-ylabel('\rho_r');
-title('Final dead D(T), MFG dynamics (optimizers only)');
+xlabel('$I_0$', 'Interpreter', 'latex');
+ylabel('$\rho_r$', 'Interpreter', 'latex');
+title('Final dead D(T), O+R only (no switching)');
 
-cbD = colorbar(axD2, 'northoutside');
+cbD = colorbar(axD2, 'southoutside');
 cbD.Label.FontSize = 12;
 
-axes_list = [axD1, axD2];
+axes_list = axD2;
 for ax = axes_list
     ax.TickLabelInterpreter = 'latex';
 
@@ -368,8 +348,22 @@ V_S = y(8);
 V_I = y(9);
 
 if freqInfections
-    func = @(c) -(u_S(c) - c * beta * cbar_I * I / ...
-        (c * S_opt + cbar_S * S_stb + cbar_I * I + cbar_R * R) * (V_S - V_I));
+    % When ALL Susceptible Optimizers use c, the per-contact infection
+    % probability is p(c) = beta * cbar_I * I / (S_opt * c + K).
+    K = cbar_S * S_stb + cbar_I * I + cbar_R * R;
+
+    % A single Optimizer cannot influence p, so the Nash condition is
+    % u_S'(c) = p(c) * (V_S - V_I), NOT d/dc of c * p(c) * (V_S - V_I).
+    % infection_term is the antiderivative of p(c), so maximizing
+    % the function below recovers exactly that condition.
+    if S_opt > 0 && K > 0
+        infection_term = @(c) beta * cbar_I * I / S_opt * log1p(S_opt * c / K);
+    else
+        % S_opt = 0 (no other Susceptible Optimizers): p does not depend on c
+        infection_term = @(c) c * beta * cbar_I * I / (S_opt * c + K);
+    end
+
+    func = @(c) -(u_S(c) - infection_term(c) * (V_S - V_I));
 else
     coeff = beta * cbar_I * (V_S - V_I) * I;
     func = @(c) -(u_S(c) - coeff*c);

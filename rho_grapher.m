@@ -162,7 +162,7 @@ inf = figure;
 hold on;
 
 set(gcf,'Position',[100 100 560 200]);
-cmap_full = turbo(256);
+cmap_full = viridis(256);
 cmap = colormap(cmap_full(32: 20: 232, :));
 
 for i = 1:length(rho_vals)
@@ -226,11 +226,12 @@ cb.Ticks = 1:length(rho_vals);
 fraction_labels = rho_vals;
 cb.TickLabels = fraction_labels;
 cb.Label.FontSize = 12;
-cb.Label.String = '\rho';
+cb.Label.String = '$\rho_r$';
+cb.Label.Interpreter = 'latex';
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Contact Rate');
 ylim([0 5]);
 title('MFG based contact rate (c*)');
@@ -247,12 +248,13 @@ cb.Ticks = 1:length(rho_vals);
 
 cb.TickLabels = fraction_labels;
 cb.Label.FontSize = 12;
-cb.Label.String = '\rho';
+cb.Label.String = '$\rho_r$';
+cb.Label.Interpreter = 'latex';
 
 
 % Label axes
 xlabel('Time');
-xlim([0 100]);
+xlim([0 T]);
 ylabel('Infected Population');
 ylim([0 1]);
 title('MFG + SIRSD Dynamics');
@@ -265,12 +267,11 @@ model_comparison = false;
 figure;
 subplot(2,1,1);
 hold on;
-plot(sol.x, sol.y(1,:), 'g-', 'LineWidth', 2);
+plot(sol.x, sol.y(1,:),              '-',  'Color', [0 0.5 0], 'LineWidth', 2);  % S solid
 hold on;
 %plot(sol.x, sol.y(2,:), 'g-', 'LineWidth', 2);
-plot(sol.x, sol.y(3,:) + sol.y(4,:), 'r-', 'LineWidth', 2);
-plot(sol.x, sol.y(5,:) + sol.y(6,:), 'b-', 'LineWidth', 2);
-plot(sol.x, sol.y(7,:), 'k-', 'LineWidth', 2);
+plot(sol.x, sol.y(3,:) + sol.y(4,:), '--', 'Color', 'r',       'LineWidth', 2);  % I big dashes
+plot(sol.x, sol.y(5,:) + sol.y(6,:), ':',  'Color', 'b',       'LineWidth', 2);  % R small dashes
 if model_comparison
     plot(t_ref, x_ref(:,1),'g-', 'LineWidth', 1.5);
     hold on;
@@ -279,23 +280,23 @@ if model_comparison
     plot(t_ref, x_ref(:,5) + x_ref(:,6),'b-', 'LineWidth', 1.5);
     plot(t_ref, x_ref(:,7),'k-', 'LineWidth', 1.5);
 end
-axis([-5, 105, 0, 1.1]);
+axis([-5, T+5, 0, 1.1]);
 ylabel('Population');
 xlabel('Time');
 title('SIRSD Model');
-legend('S', 'I', 'R', 'D');
+legend('S', 'I', 'R');
 legend('boxoff');
 
 subplot(2,1,2);
-plot(tt, c_S_MFG_optimal, 'g-', 'LineWidth', 2);
+plot(tt, c_S_MFG_optimal,       '-',  'Color', [0 0.5 0], 'LineWidth', 2);  % c_S^* solid
 hold on;
-plot(tt, cbar_I*ones(size(tt)), 'r-', 'LineWidth', 2);
-plot(tt, cbar_R*ones(size(tt)), 'b-', 'LineWidth', 2);
-axis([-5, 105, 0, 1.1*cbar_R]);
+plot(tt, cbar_I*ones(size(tt)), '--', 'Color', 'r',       'LineWidth', 2);  % cbar_I big dashes
+plot(tt, cbar_R*ones(size(tt)), ':',  'Color', 'b',       'LineWidth', 2);  % cbar_R small dashes
+axis([-5, T+5, 0, 1.1*cbar_R]);
 ylabel('Contact Rate');
 xlabel('Time');
 title('MFG based contact rate (c^*)');
-legend('S', 'I', 'R', 'D');
+legend('S', 'I', 'R');
 legend('boxoff');
 
 end
@@ -339,7 +340,22 @@ V_S = y(8);
 V_I = y(9);
 
 if freqInfections
-    func = @(c) -(u_S(c) - c * beta * cbar_I * I / (c * S_opt + cbar_S * S_stb + cbar_I * I + cbar_R * R) * (V_S - V_I));
+    % When ALL Susceptible Optimizers use c, the per-contact infection
+    % probability is p(c) = beta * cbar_I * I / (S_opt * c + K).
+    K = cbar_S * S_stb + cbar_I * I + cbar_R * R;
+
+    % A single Optimizer cannot influence p, so the Nash condition is
+    % u_S'(c) = p(c) * (V_S - V_I), NOT d/dc of c * p(c) * (V_S - V_I).
+    % infection_term is the antiderivative of p(c), so maximizing
+    % the function below recovers exactly that condition.
+    if S_opt > 0 && K > 0
+        infection_term = @(c) beta * cbar_I * I / S_opt * log1p(S_opt * c / K);
+    else
+        % S_opt = 0 (no other Susceptible Optimizers): p does not depend on c
+        infection_term = @(c) c * beta * cbar_I * I / (S_opt * c + K);
+    end
+
+    func = @(c) -(u_S(c) - infection_term(c) * (V_S - V_I));
 else
 
     coeff = beta * cbar_I * (V_S - V_I) * I;

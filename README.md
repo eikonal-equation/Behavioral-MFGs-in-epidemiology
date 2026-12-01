@@ -48,7 +48,7 @@ Plots
 
 **=====I_0_grapher.m===== (Figure 4)**
 
-Plots epidemic dynamics for a range of values of I_0 (xi), the initial proportion of infections in the population. Uses a simplified implementation where the whole population is a single behavioral group (with no switching) in order to study sensitivity to I_0.
+Plots epidemic dynamics for a range of values of I_0, the initial proportion of infections in the population. Uses a simplified implementation where the whole population is a single behavioral group (with no switching) in order to study sensitivity to I_0.
 
 Plots
 * reckless: infection dynamics among reckless only populations
